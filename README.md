@@ -16,7 +16,7 @@ A personal Android app that shows live glucose readings from an **Ottai** CGM se
 
 ## Install
 
-Each push builds an APK in GitHub Actions. Open the **Actions** tab, select the latest run, download `gcm-reader-apk`, unzip it, and install the `.apk` on your phone. You'll need to allow installs from unknown sources.
+Each push builds an APK and publishes it under **Releases** as a pre-release, for example `build-2`. On your phone, open the newest release, tap the `.apk` to download it, then open it to install. You'll need to allow installs from unknown sources.
 
 ## Build locally
 
