@@ -1,3 +1,29 @@
 # GCM Reader
 
-Personal Android app for live Ottai CGM readings.
+A personal Android app that shows live glucose readings from an **Ottai** CGM sensor, styled after the Ottai app: the current value with trend arrow, today's Time in Range (70–180 mg/dL), and a 3h / 8h / 12h / 24h chart. mg/dL or mmol/L.
+
+> **Not a medical device.** For personal use only. Confirm with a finger-prick meter or the official Ottai app before making treatment decisions.
+
+## How it gets readings
+
+**Phase 1 (now):** [JugglucoNG](https://github.com/ctqvva/JugglucoNG) talks to the Ottai sensor over Bluetooth and passes each reading to this app.
+
+1. Install JugglucoNG and connect it to your Ottai sensor, following its own setup.
+2. In JugglucoNG, open **Settings › Broadcast › xDrip broadcast** and tick **GCM Reader**. Each new reading, about one a minute, then appears in this app.
+3. Optional, to load past readings: in JugglucoNG, turn on **Settings › Web server** (port 17580). Then tap **Import history** in this app. It only connects to `127.0.0.1` on your own phone.
+
+**Phase 2 (planned):** the app reads the sensor over Bluetooth itself. Every reading source goes through `ReadingRepository`, so the screens stay the same.
+
+## Install
+
+Each push builds an APK in GitHub Actions. Open the **Actions** tab, select the latest run, download `gcm-reader-apk`, unzip it, and install the `.apk` on your phone. You'll need to allow installs from unknown sources.
+
+## Build locally
+
+Android Studio (Ladybug or newer), or `./gradlew assembleRelease` with the Android SDK installed. Requires JDK 17.
+
+## Layout
+
+- `data/`: `Reading`, the SQLite store (90 days), `ReadingRepository`, and range maths.
+- `source/`: the xDrip broadcast receiver and the JugglucoNG history importer.
+- `ui/`: the Compose screens and chart.
