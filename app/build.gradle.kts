@@ -47,4 +47,6 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
 
     testImplementation("junit:junit:4.13.2")
+    // Real org.json for JVM unit tests; android.jar only ships stubs that throw "not mocked".
+    testImplementation("org.json:json:20250517")
 }
