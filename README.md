@@ -6,13 +6,22 @@ A personal Android app that shows live glucose readings from a CGM sensor (built
 
 ## How it gets readings
 
-**Phase 1 (now):** [JugglucoNG](https://github.com/ctqvva/JugglucoNG) talks to the sensor over Bluetooth and passes each reading to this app in the standard xDrip+ broadcast format. That format doesn't depend on the sensor, so anything JugglucoNG supports works, including Ottai, Libre 2/3, Dexcom G7, Sibionics, Aidex and more. xDrip+ works as a sender too. A new sensor needs no change in this app.
+**Direct (Ottai M8):** GCM Reader can connect to the sensor itself, with no other app needed.
+
+1. Apply the sensor and start it in the official Ottai app, as usual. GCM Reader never activates, binds or unbinds a sensor.
+2. In GCM Reader, sign in with your Ottai account. The app asks Ottai once for this sensor's keys and glucose formula. Your password isn't saved.
+3. Close the Ottai app, because only one app can stay connected to the sensor. Then tap **Start reading**. A notification shows the latest value, and reading continues in the background and after a reboot.
+4. When you start a new sensor, tap **Find my sensor** again.
+
+If something goes wrong, use **Share log**. Passwords, tokens and keys are never written to the log.
+
+
+**Through another app:** [JugglucoNG](https://github.com/ctqvva/JugglucoNG) talks to the sensor over Bluetooth and passes each reading to this app in the standard xDrip+ broadcast format. That format doesn't depend on the sensor, so anything JugglucoNG supports works, including Ottai, Libre 2/3, Dexcom G7, Sibionics, Aidex and more. xDrip+ works as a sender too. A new sensor needs no change in this app.
 
 1. Install JugglucoNG and connect it to your Ottai sensor, following its own setup.
 2. In JugglucoNG, open **Settings › Broadcast › xDrip broadcast** and tick **GCM Reader**. Each new reading, about one a minute, then appears in this app.
 3. Optional, to load past readings: in JugglucoNG, turn on **Settings › Web server** (port 17580), or xDrip+'s xDrip Web Service. Then tap **Import history** in this app. It only connects to `127.0.0.1` on your own phone.
 
-**Phase 2 (planned):** the app reads the sensor over Bluetooth itself. Every reading source goes through `ReadingRepository`, so the screens stay the same.
 
 ## Install
 
@@ -39,3 +48,7 @@ Android Studio (Ladybug or newer), or `./gradlew assembleRelease` with the Andro
 - `ui/`: the Android home screen.
 - `shared/src/`: code used by both the Android and Windows apps (readings, range maths, chart and cards).
 - `desktop/`: the Windows app (Compose Desktop). Build installers with `./gradlew :desktop:packageMsi` on Windows.
+
+## License and credits
+
+The Ottai protocol code in `app/src/main/java/com/aes/gcm/ottai/` is adapted from [JugglucoNG](https://github.com/ctqvva/JugglucoNG) by its contributors, which is licensed under GPL-3.0-or-later. GCM Reader is therefore also distributed under the GNU GPL v3 or later; see `LICENSE`. This is a personal, unofficial app and isn't affiliated with Ottai or Syai.

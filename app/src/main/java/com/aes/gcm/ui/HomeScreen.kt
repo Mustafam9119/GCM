@@ -120,6 +120,8 @@ fun HomeScreen() {
             Spacer(Modifier.height(14.dp))
             ChartCard(readings, now, unit)
             Spacer(Modifier.height(14.dp))
+            DirectSensorCard()
+            Spacer(Modifier.height(14.dp))
             val sourcePrefs = remember { context.getSharedPreferences(XdripBroadcastReceiver.SOURCE_PREFS, Context.MODE_PRIVATE) }
             SetupCard(
                 sourceInfo = remember(latest) { sourcePrefs.getString(XdripBroadcastReceiver.KEY_SOURCE_INFO, null) },
@@ -150,7 +152,7 @@ private fun SetupCard(
     onImport: () -> Unit,
 ) {
     WhiteCard {
-        Text(if (hasData) "Reading source" else "Connect your sensor", fontSize = 17.sp, fontWeight = FontWeight.Medium)
+        Text(if (hasData) "Reading source" else "Or read through JugglucoNG / xDrip+", fontSize = 17.sp, fontWeight = FontWeight.Medium)
         if (hasData) {
             val day = if (sensorStartedMs > 0L && sensorStartedMs < nowMs) (nowMs - sensorStartedMs) / 86_400_000L + 1 else null
             Text(
