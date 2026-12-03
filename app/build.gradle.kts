@@ -33,6 +33,8 @@ android {
     buildFeatures {
         compose = true
     }
+    // Code shared with the Windows app (readings, range maths, chart and cards).
+    sourceSets["main"].java.srcDir("../shared/src")
 }
 
 dependencies {

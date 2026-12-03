@@ -50,4 +50,11 @@ class GlucoseTest {
         assertNull(r[0].trend)
         assertEquals("Flat", r[1].trend)
     }
+
+    @Test fun buildUrl_keepsTokenAndAddsScheme() {
+        assertEquals("http://192.168.1.5:17580/api/v1/entries.json?count=10",
+            JugglucoHistory.buildUrl("192.168.1.5:17580/", "/api/v1/entries.json", "count=10"))
+        assertEquals("https://ns.example/api/v1/entries.json?count=10&token=abc",
+            JugglucoHistory.buildUrl("https://ns.example?token=abc", "/api/v1/entries.json", "count=10"))
+    }
 }

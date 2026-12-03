@@ -18,6 +18,16 @@ A personal Android app that shows live glucose readings from a CGM sensor (built
 
 Each push builds an APK and publishes it under **Releases** as a pre-release, for example `build-2`. On your phone, open the newest release, tap the `.apk` to download it, then open it to install. You'll need to allow installs from unknown sources.
 
+## Windows app
+
+A Windows version with the same screens is in `desktop/`. A PC can't pair with the sensor, so it reads from your phone over Wi-Fi:
+
+1. On the phone, in JugglucoNG, turn on **Settings › Web server** and untick **Local only**.
+2. Find the phone's Wi-Fi IP address (Android: Settings › About phone › Status, or in your Wi-Fi details).
+3. Install `GCM-Reader-Windows-N.msi` (or `.exe`) from the same release as the APK. Open it and enter `http://<phone-ip>:17580`.
+
+It updates every minute. A Nightscout site works too: enter its address, and add `?token=…` if the site needs one.
+
 ## Build locally
 
 Android Studio (Ladybug or newer), or `./gradlew assembleRelease` with the Android SDK installed. Requires JDK 17.
@@ -26,4 +36,6 @@ Android Studio (Ladybug or newer), or `./gradlew assembleRelease` with the Andro
 
 - `data/`: `Reading`, the SQLite store (90 days), `ReadingRepository`, and range maths.
 - `source/`: the xDrip broadcast receiver and the JugglucoNG history importer.
-- `ui/`: the Compose screens and chart.
+- `ui/`: the Android home screen.
+- `shared/src/`: code used by both the Android and Windows apps (readings, range maths, chart and cards).
+- `desktop/`: the Windows app (Compose Desktop). Build installers with `./gradlew :desktop:packageMsi` on Windows.

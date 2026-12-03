@@ -13,4 +13,4 @@ dependencyResolutionManagement {
     }
 }
 rootProject.name = "GCM"
-include(":app")
+include(":app", ":desktop")

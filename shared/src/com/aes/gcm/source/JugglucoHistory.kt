@@ -16,18 +16,32 @@ object JugglucoHistory {
     const val DEFAULT_URL = "http://127.0.0.1:17580"
 
     /** Fetches up to [count] readings, newest first from the server, returned oldest first. */
+    /**
+     * [baseUrl] may carry a query, e.g. a Nightscout read token: "https://my.site?token=abc".
+     * It's kept and added to each request.
+     */
     fun fetch(baseUrl: String = DEFAULT_URL, count: Int = 1500): Result<List<Reading>> {
-        val first = fetchPath(baseUrl, "/api/v1/entries.json?count=$count")
-        return if (first.isSuccess) first else fetchPath(baseUrl, "/sgv.json?count=$count")
+        val first = fetchPath(baseUrl, "/api/v1/entries.json", "count=$count")
+        return if (first.isSuccess) first else fetchPath(baseUrl, "/sgv.json", "count=$count")
     }
 
-    private fun fetchPath(baseUrl: String, path: String): Result<List<Reading>> = runCatching {
-        val conn = URL(baseUrl + path).openConnection() as HttpURLConnection
+    /** Joins [baseUrl] (with optional query) and [path] + [query] into one URL string. */
+    fun buildUrl(baseUrl: String, path: String, query: String): String {
+        val trimmed = baseUrl.trim()
+        val q = trimmed.indexOf('?')
+        val root = (if (q >= 0) trimmed.substring(0, q) else trimmed).trimEnd('/')
+        val extra = if (q >= 0) trimmed.substring(q + 1) else ""
+        val withScheme = if (root.startsWith("http://") || root.startsWith("https://")) root else "http://$root"
+        return "$withScheme$path?" + listOf(query, extra).filter { it.isNotBlank() }.joinToString("&")
+    }
+
+    private fun fetchPath(baseUrl: String, path: String, query: String): Result<List<Reading>> = runCatching {
+        val conn = URL(buildUrl(baseUrl, path, query)).openConnection() as HttpURLConnection
         conn.connectTimeout = 3_000
         conn.readTimeout = 10_000
         try {
             val code = conn.responseCode
-            if (code != 200) error("Local web server answered HTTP $code")
+            if (code != 200) error("Server answered HTTP $code")
             parse(conn.inputStream.bufferedReader().use { it.readText() })
         } finally {
             conn.disconnect()
