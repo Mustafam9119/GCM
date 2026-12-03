@@ -47,6 +47,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.aes.gcm.data.Glucose
 import com.aes.gcm.data.ReadingRepository
 import com.aes.gcm.source.JugglucoHistory
+import com.aes.gcm.source.XdripBroadcastReceiver
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -76,7 +77,7 @@ fun HomeScreen() {
     }
 
     fun importHistory() {
-        historyStatus = "Importing from JugglucoNG…"
+        historyStatus = "Importing…"
         scope.launch {
             val result = withContext(Dispatchers.IO) { JugglucoHistory.fetch() }
             historyStatus = result.fold(
@@ -84,7 +85,7 @@ fun HomeScreen() {
                     ReadingRepository.addAll(list)
                     "Imported ${list.size} readings."
                 },
-                onFailure = { "Couldn't reach JugglucoNG's web server. Turn it on in JugglucoNG settings." },
+                onFailure = { "Couldn't reach the web server on this phone. Turn it on in JugglucoNG or xDrip+." },
             )
         }
     }
@@ -157,7 +158,11 @@ fun HomeScreen() {
                 GlucoseChart(readings, spanHours * 3_600_000L, now, unit)
             }
             Spacer(Modifier.height(14.dp))
+            val sourcePrefs = remember { context.getSharedPreferences(XdripBroadcastReceiver.SOURCE_PREFS, Context.MODE_PRIVATE) }
             SetupCard(
+                sourceInfo = remember(latest) { sourcePrefs.getString(XdripBroadcastReceiver.KEY_SOURCE_INFO, null) },
+                sensorStartedMs = remember(latest) { sourcePrefs.getLong(XdripBroadcastReceiver.KEY_SENSOR_STARTED, 0L) },
+                nowMs = now,
                 hasData = latest != null,
                 historyStatus = historyStatus,
                 onImport = ::importHistory,
@@ -265,12 +270,28 @@ private fun TirCard(stats: Glucose.RangeStats) {
 }
 
 @Composable
-private fun SetupCard(hasData: Boolean, historyStatus: String?, onImport: () -> Unit) {
+private fun SetupCard(
+    sourceInfo: String?,
+    sensorStartedMs: Long,
+    nowMs: Long,
+    hasData: Boolean,
+    historyStatus: String?,
+    onImport: () -> Unit,
+) {
     WhiteCard {
-        Text(if (hasData) "Reading source: JugglucoNG" else "Connect JugglucoNG", fontSize = 17.sp, fontWeight = FontWeight.Medium)
-        if (!hasData) {
+        Text(if (hasData) "Reading source" else "Connect your sensor", fontSize = 17.sp, fontWeight = FontWeight.Medium)
+        if (hasData) {
+            val day = if (sensorStartedMs > 0L && sensorStartedMs < nowMs) (nowMs - sensorStartedMs) / 86_400_000L + 1 else null
             Text(
-                "1. Install JugglucoNG and connect it to your Ottai sensor.\n" +
+                listOfNotNull(sourceInfo ?: "xDrip-format broadcast", day?.let { "sensor day $it" }).joinToString(" · "),
+                color = GcmColors.TextMuted,
+                fontSize = 14.sp,
+                modifier = Modifier.padding(top = 4.dp),
+            )
+        } else {
+            Text(
+                "Works with any sensor that JugglucoNG or xDrip+ can read (Ottai, Libre, Dexcom and more).\n" +
+                    "1. Install JugglucoNG and connect it to your sensor.\n" +
                     "2. In JugglucoNG: Settings > Broadcast > xDrip broadcast, and tick \"GCM Reader\".\n" +
                     "3. Optional, for past readings: Settings > Web server > on. Then tap Import history.",
                 color = Color(0xFF444A52),

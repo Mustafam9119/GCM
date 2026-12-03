@@ -3,6 +3,7 @@ package com.aes.gcm
 import com.aes.gcm.data.Glucose
 import com.aes.gcm.data.Reading
 import com.aes.gcm.data.ReadingRepository
+import com.aes.gcm.source.JugglucoHistory
 import com.aes.gcm.source.XdripBroadcastReceiver
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -37,5 +38,16 @@ class GlucoseTest {
         assertNull(XdripBroadcastReceiver.parse(Double.NaN, 1, null, 2))
         assertNull(XdripBroadcastReceiver.parse(5.0, 1, null, 2))
         assertEquals(1000L, XdripBroadcastReceiver.parse(120.0, 0, "Flat", 1000)!!.timeMs)
+    }
+
+    @Test fun history_parsesNightscoutAndXdripEntries() {
+        val json = """[{"date":2000,"sgv":110,"direction":"Flat","type":"sgv"},
+            {"date":1000,"sgv":95,"direction":"NONE"},
+            {"date":3000,"type":"mbg","mbg":120},
+            {"date":4000,"sgv":5}]"""
+        val r = JugglucoHistory.parse(json)
+        assertEquals(listOf(1000L, 2000L), r.map { it.timeMs })
+        assertNull(r[0].trend)
+        assertEquals("Flat", r[1].trend)
     }
 }

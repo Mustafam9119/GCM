@@ -6,8 +6,9 @@ import java.net.URL
 import org.json.JSONArray
 
 /**
- * Reads past readings from JugglucoNG's local web server (Nightscout-style API on this phone).
- * In JugglucoNG: Settings > Web server > turn on (port 17580, no SSL, no secret needed locally).
+ * Reads past readings from a local web server on this phone, port 17580: JugglucoNG's
+ * (Settings > Web server) or xDrip+'s (Settings > Inter-app settings > xDrip Web Service).
+ * Tries the Nightscout entries API first, then the xDrip-style /sgv.json both apps serve.
  * Blocking; call it off the main thread.
  */
 object JugglucoHistory {
@@ -15,13 +16,18 @@ object JugglucoHistory {
     const val DEFAULT_URL = "http://127.0.0.1:17580"
 
     /** Fetches up to [count] readings, newest first from the server, returned oldest first. */
-    fun fetch(baseUrl: String = DEFAULT_URL, count: Int = 1500): Result<List<Reading>> = runCatching {
-        val conn = URL("$baseUrl/api/v1/entries.json?count=$count").openConnection() as HttpURLConnection
+    fun fetch(baseUrl: String = DEFAULT_URL, count: Int = 1500): Result<List<Reading>> {
+        val first = fetchPath(baseUrl, "/api/v1/entries.json?count=$count")
+        return if (first.isSuccess) first else fetchPath(baseUrl, "/sgv.json?count=$count")
+    }
+
+    private fun fetchPath(baseUrl: String, path: String): Result<List<Reading>> = runCatching {
+        val conn = URL(baseUrl + path).openConnection() as HttpURLConnection
         conn.connectTimeout = 3_000
         conn.readTimeout = 10_000
         try {
             val code = conn.responseCode
-            if (code != 200) error("JugglucoNG web server answered HTTP $code")
+            if (code != 200) error("Local web server answered HTTP $code")
             parse(conn.inputStream.bufferedReader().use { it.readText() })
         } finally {
             conn.disconnect()

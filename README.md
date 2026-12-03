@@ -1,16 +1,16 @@
 # GCM Reader
 
-A personal Android app that shows live glucose readings from an **Ottai** CGM sensor, styled after the Ottai app: the current value with trend arrow, today's Time in Range (70–180 mg/dL), and a 3h / 8h / 12h / 24h chart. mg/dL or mmol/L.
+A personal Android app that shows live glucose readings from a CGM sensor (built for **Ottai**, works with any sensor JugglucoNG or xDrip+ can read), styled after the Ottai app: the current value with trend arrow, today's Time in Range (70–180 mg/dL), and a 3h / 8h / 12h / 24h chart. mg/dL or mmol/L.
 
 > **Not a medical device.** For personal use only. Confirm with a finger-prick meter or the official Ottai app before making treatment decisions.
 
 ## How it gets readings
 
-**Phase 1 (now):** [JugglucoNG](https://github.com/ctqvva/JugglucoNG) talks to the Ottai sensor over Bluetooth and passes each reading to this app.
+**Phase 1 (now):** [JugglucoNG](https://github.com/ctqvva/JugglucoNG) talks to the sensor over Bluetooth and passes each reading to this app in the standard xDrip+ broadcast format. That format doesn't depend on the sensor, so anything JugglucoNG supports works, including Ottai, Libre 2/3, Dexcom G7, Sibionics, Aidex and more. xDrip+ works as a sender too. A new sensor needs no change in this app.
 
 1. Install JugglucoNG and connect it to your Ottai sensor, following its own setup.
 2. In JugglucoNG, open **Settings › Broadcast › xDrip broadcast** and tick **GCM Reader**. Each new reading, about one a minute, then appears in this app.
-3. Optional, to load past readings: in JugglucoNG, turn on **Settings › Web server** (port 17580). Then tap **Import history** in this app. It only connects to `127.0.0.1` on your own phone.
+3. Optional, to load past readings: in JugglucoNG, turn on **Settings › Web server** (port 17580), or xDrip+'s xDrip Web Service. Then tap **Import history** in this app. It only connects to `127.0.0.1` on your own phone.
 
 **Phase 2 (planned):** the app reads the sensor over Bluetooth itself. Every reading source goes through `ReadingRepository`, so the screens stay the same.
 

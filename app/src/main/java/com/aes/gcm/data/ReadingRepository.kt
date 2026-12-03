@@ -34,15 +34,25 @@ object ReadingRepository {
         }
     }
 
-    fun add(reading: Reading) = addAll(listOf(reading))
+    fun add(reading: Reading, onDone: () -> Unit = {}) = addAll(listOf(reading), onDone)
 
-    fun addAll(incoming: List<Reading>) {
-        if (incoming.isEmpty()) return
+    /** Saves [incoming] on a background thread, then calls [onDone] (also on that thread). */
+    fun addAll(incoming: List<Reading>, onDone: () -> Unit = {}) {
+        if (incoming.isEmpty()) {
+            onDone()
+            return
+        }
         io.execute {
-            val merged = merge(_readings.value, incoming, System.currentTimeMillis() - WINDOW_MS)
-            val fresh = incoming.filter { r -> merged.any { it === r } }
-            if (fresh.isNotEmpty()) db.insert(fresh)
-            _readings.value = merged
+            try {
+                val merged = merge(_readings.value, incoming, System.currentTimeMillis() - WINDOW_MS)
+                val kept = java.util.Collections.newSetFromMap(java.util.IdentityHashMap<Reading, Boolean>())
+                kept.addAll(merged)
+                val fresh = incoming.filter { it in kept }
+                if (fresh.isNotEmpty()) db.insert(fresh)
+                _readings.value = merged
+            } finally {
+                onDone()
+            }
         }
     }
 
