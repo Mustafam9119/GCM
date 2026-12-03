@@ -21,10 +21,11 @@ object AppLog {
 
     fun logFile(): File? = file
 
-    fun i(tag: String, msg: String) { android.util.Log.i(tag, msg); write("I", tag, msg) }
-    fun w(tag: String, msg: String) { android.util.Log.w(tag, msg); write("W", tag, msg) }
-    fun e(tag: String, msg: String) { android.util.Log.e(tag, msg); write("E", tag, msg) }
-    fun d(tag: String, msg: String) { android.util.Log.d(tag, msg) }
+    // Logging must never throw: on plain-JVM unit tests android.util.Log is a stub that does.
+    fun i(tag: String, msg: String) { runCatching { android.util.Log.i(tag, msg) }; write("I", tag, msg) }
+    fun w(tag: String, msg: String) { runCatching { android.util.Log.w(tag, msg) }; write("W", tag, msg) }
+    fun e(tag: String, msg: String) { runCatching { android.util.Log.e(tag, msg) }; write("E", tag, msg) }
+    fun d(tag: String, msg: String) { runCatching { android.util.Log.d(tag, msg) } }
 
     @Synchronized
     private fun write(level: String, tag: String, msg: String) {
