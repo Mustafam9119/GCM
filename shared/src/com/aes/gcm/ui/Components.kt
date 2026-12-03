@@ -1,0 +1,200 @@
+package com.aes.gcm.ui
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.aes.gcm.data.Glucose
+
+import com.aes.gcm.data.Reading
+
+private val SPANS = listOf("3h" to 3, "8h" to 8, "12h" to 12, "24h" to 24)
+
+@Composable
+fun ChartCard(readings: List<Reading>, now: Long, unit: Glucose.Unit) {
+    var spanHours by remember { mutableStateOf(3) }
+    val latest = readings.lastOrNull()
+    WhiteCard {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .padding(bottom = 12.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            for ((label, hours) in SPANS) {
+                val selected = hours == spanHours
+                Box(
+                    Modifier
+                        .weight(1f)
+                        .padding(horizontal = 3.dp)
+                        .background(if (selected) GcmColors.Band else Color.Transparent, RoundedCornerShape(10.dp))
+                        .clickable { spanHours = hours }
+                        .padding(vertical = 10.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        label,
+                        color = if (selected) GcmColors.Blue else Color(0xFF555A63),
+                        fontSize = 17.sp,
+                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                    )
+                }
+            }
+        }
+        Text("Current glucose", fontSize = 17.sp, fontWeight = FontWeight.Medium)
+        Text(
+            if (latest == null) "● No data" else "● ${readings.count { it.timeMs >= now - spanHours * 3_600_000L }} readings in view",
+            color = GcmColors.TextMuted,
+            fontSize = 14.sp,
+            modifier = Modifier.padding(top = 4.dp, bottom = 8.dp),
+        )
+        GlucoseChart(readings, spanHours * 3_600_000L, now, unit)
+    }
+}
+
+@Composable
+fun Header(
+    value: String?,
+    arrow: String,
+    unit: Glucose.Unit,
+    ageText: String?,
+    onToggleUnit: () -> Unit,
+) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .background(
+                Brush.linearGradient(
+                    listOf(GcmColors.Teal, GcmColors.BlueLight, GcmColors.Blue),
+                    start = Offset(0f, 1200f),
+                    end = Offset(1200f, 0f),
+                ),
+            )
+            .statusBarsPadding()
+            .padding(horizontal = 22.dp, vertical = 16.dp),
+    ) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text("GCM", color = Color.White, fontSize = 34.sp, fontWeight = FontWeight.Medium)
+            Spacer(Modifier.weight(1f))
+            TextButton(onClick = onToggleUnit) {
+                Text(unit.label, color = Color.White, fontSize = 15.sp)
+            }
+        }
+        Spacer(Modifier.height(36.dp))
+        Row(verticalAlignment = Alignment.Bottom) {
+            Text(
+                value ?: "– –",
+                color = Color.White,
+                fontSize = 76.sp,
+                fontWeight = FontWeight.SemiBold,
+            )
+            if (arrow.isNotEmpty()) {
+                Text(arrow, color = Color.White, fontSize = 44.sp, modifier = Modifier.padding(start = 10.dp, bottom = 12.dp))
+            }
+        }
+        Text(unit.label, color = Color.White.copy(alpha = 0.85f), fontSize = 16.sp)
+        Text(
+            when {
+                ageText == null -> "Waiting for the first reading"
+                value == null -> "Last reading $ageText. Is JugglucoNG connected to the sensor?"
+                else -> "Updated $ageText"
+            },
+            color = Color.White.copy(alpha = 0.85f),
+            fontSize = 14.sp,
+            modifier = Modifier.padding(top = 6.dp, bottom = 22.dp),
+        )
+    }
+}
+
+@Composable
+fun TirCard(stats: Glucose.RangeStats) {
+    WhiteCard {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        "TIR",
+                        color = Color.White,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier
+                            .background(GcmColors.Blue, RoundedCornerShape(4.dp))
+                            .padding(horizontal = 5.dp, vertical = 1.dp),
+                    )
+                    Text("  Today's TIR", fontSize = 19.sp, fontWeight = FontWeight.Medium)
+                }
+                Text(
+                    if (stats.count == 0) "70–180 mg/dL · no readings yet"
+                    else "70–180 mg/dL · low ${stats.lowPercent}% · high ${stats.highPercent}%",
+                    color = GcmColors.TextMuted,
+                    fontSize = 13.sp,
+                    modifier = Modifier.padding(top = 6.dp),
+                )
+            }
+            Box(Modifier.size(76.dp), contentAlignment = Alignment.Center) {
+                val pct = stats.tirPercent
+                Canvas(Modifier.size(70.dp)) {
+                    val stroke = Stroke(width = 6.dp.toPx(), cap = StrokeCap.Round)
+                    drawArc(GcmColors.Band, 0f, 360f, false, style = stroke)
+                    if (pct != null) drawArc(GcmColors.InRange, -90f, 360f * pct / 100f, false, style = stroke)
+                }
+                Text(if (pct == null) "– –%" else "$pct%", color = GcmColors.Blue, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+            }
+        }
+    }
+}
+
+@Composable
+fun WhiteCard(content: @Composable () -> Unit) {
+    Card(
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = Color.White),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(Modifier.padding(18.dp)) { content() }
+    }
+}
+
+fun ageText(ageMs: Long): String {
+    val min = ageMs / 60_000
+    return when {
+        min < 1 -> "just now"
+        min < 60 -> "$min min ago"
+        min < 24 * 60 -> "${min / 60} h ago"
+        else -> "${min / (24 * 60)} days ago"
+    }
+}

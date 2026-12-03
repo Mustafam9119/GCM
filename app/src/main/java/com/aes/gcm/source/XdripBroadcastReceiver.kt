@@ -1,0 +1,65 @@
+package com.aes.gcm.source
+
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.util.Log
+import com.aes.gcm.data.Reading
+import com.aes.gcm.data.ReadingRepository
+
+/**
+ * Receives readings in the standard xDrip+ "BgEstimate" broadcast format.
+ *
+ * The format doesn't depend on the sensor, so any sensor works as long as some app on the phone
+ * reads it and broadcasts it: JugglucoNG (Ottai, Libre 2/3, Dexcom G7, Sibionics, Aidex and
+ * others) or xDrip+ itself. Readings arrive in mg/dL whatever unit the sender displays.
+ *
+ * In JugglucoNG: Settings > Broadcast > xDrip broadcast, then tick "GCM Reader" (com.aes.gcm).
+ * JugglucoNG also re-sends missed readings (backfill) the same way, under their own timestamps.
+ */
+class XdripBroadcastReceiver : BroadcastReceiver() {
+
+    override fun onReceive(context: Context, intent: Intent) {
+        if (intent.action != ACTION) return
+        val reading = parse(
+            mgdl = intent.getDoubleExtra(EXTRA_BG_ESTIMATE, Double.NaN),
+            timeMs = intent.getLongExtra(EXTRA_TIMESTAMP, 0L),
+            trend = intent.getStringExtra(EXTRA_BG_SLOPE_NAME),
+            nowMs = System.currentTimeMillis(),
+        ) ?: return
+        intent.getStringExtra(EXTRA_SOURCE_INFO)?.takeIf { it.isNotBlank() }?.let { info ->
+            context.getSharedPreferences(SOURCE_PREFS, Context.MODE_PRIVATE).edit()
+                .putString(KEY_SOURCE_INFO, info)
+                .putLong(KEY_SENSOR_STARTED, intent.getLongExtra(EXTRA_SENSOR_STARTED_AT, 0L))
+                .apply()
+        }
+        ReadingRepository.init(context)
+        // Keep the process alive until the reading is written, so it isn't lost if Android
+        // would otherwise kill the app right after onReceive returns.
+        val pending = goAsync()
+        ReadingRepository.add(reading) { pending.finish() }
+        Log.i(TAG, "reading received")
+    }
+
+    companion object {
+        private const val TAG = "GcmXdrip"
+        const val ACTION = "com.eveningoutpost.dexdrip.BgEstimate"
+        const val EXTRA_BG_ESTIMATE = "com.eveningoutpost.dexdrip.Extras.BgEstimate"
+        const val EXTRA_BG_SLOPE_NAME = "com.eveningoutpost.dexdrip.Extras.BgSlopeName"
+        const val EXTRA_TIMESTAMP = "com.eveningoutpost.dexdrip.Extras.Time"
+        const val EXTRA_SOURCE_INFO = "com.eveningoutpost.dexdrip.Extras.SourceInfo"
+        const val EXTRA_SENSOR_STARTED_AT = "com.eveningoutpost.dexdrip.Extras.SensorStartedAt"
+
+        const val SOURCE_PREFS = "source"
+        const val KEY_SOURCE_INFO = "source_info"
+        const val KEY_SENSOR_STARTED = "sensor_started_ms"
+
+        /** Turn broadcast extras into a [Reading], or null if they don't make sense. */
+        fun parse(mgdl: Double, timeMs: Long, trend: String?, nowMs: Long): Reading? {
+            if (mgdl.isNaN() || mgdl < 10.0 || mgdl > 700.0) return null
+            val time = if (timeMs > 0L) timeMs else nowMs
+            if (time > nowMs + 5 * 60_000L) return null // from the future: phone clock problem
+            return Reading(time, mgdl, trend?.takeIf { it.isNotBlank() }, "juggluco-broadcast")
+        }
+    }
+}
